@@ -17,6 +17,6 @@ export const BRAND = {
   currency: 'S/',
   defaultCity: 'Cajamarca, Perú',
   supportEmail: 'hola@manti.pe',
-  supportPhone: '+51 970 868 550',
-  whatsappNumber: '51970868550',
+  supportPhone: '+51 900 000 000',
+  whatsappNumber: '51900000000',
 } as const;
