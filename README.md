@@ -8,6 +8,7 @@ Demo en vivo: https://manti-cajamarca.vercel.app
 
 ## Alcance funcional
 
+- **Hero interactivo 3D (`/`):** escena de estudio industrial en WebP (`src/assets/hero-studio-backdrop.webp`), escáner QR en vivo con `<QRCodeSVG>` real apuntando a `EQ-042`, haz láser animado, spotlight de cursor e inclinación 3D en escritorio, y capas HUD responsivas (con adaptación táctil y soporte para `prefers-reduced-motion`).
 - **Panel de activos (`/app`):** registro de equipos (`EQ-XXX`), seguimiento de estado operativo, gráficos de ahorro y monitoreo de vigencia de certificados regulatorios (ITSE, Pozo a Tierra, Extintores).
 - **Trazabilidad QR (`/qr/:id`):** generación y descarga de stickers QR en formato SVG y PNG (`qrcode.react`). Al escanear un código se abre la ficha mobile-first del equipo con semáforo de salud, datos técnicos e historial cronológico de intervenciones.
 - **Triaje asistido de fallas:** formulario guiado por síntomas que estima causa probable, nivel de urgencia, rango referencial de costo en soles (`S/`), especialidad requerida y mensaje prellenado para contacto por WhatsApp.
@@ -69,6 +70,7 @@ flowchart LR
 
 ```text
 src/
+├── assets/         # Recursos gráficos optimizados (fondo de estudio WebP del Hero)
 ├── components/
 │   ├── app/        # Dashboard, Marketplace, vista QR y triaje de fallas
 │   ├── landing/    # Secciones de la landing comercial y precios

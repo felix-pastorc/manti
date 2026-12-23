@@ -47,6 +47,43 @@
   background: rgba(100, 116, 139, 0.55);
 }
 
+/* Hero live QR scanner laser sweep (GPU transform only) */
+@keyframes qr-laser-sweep {
+  0% {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(134px);
+    opacity: 1;
+  }
+  62% {
+    opacity: 0.9;
+  }
+  92% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+}
+
+.qr-laser-line {
+  animation: qr-laser-sweep 3.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-laser-line {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}
+
 .print-portal-only {
   display: none;
 }
