@@ -15,6 +15,7 @@ export function addDaysISO(baseDate: Date, days: number): string {
 }
 
 export function daysUntilDate(targetISO: string): number {
+  if (typeof targetISO !== 'string' || !targetISO) return 0;
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const [y, m, d] = targetISO.split('-').map(Number);
@@ -63,6 +64,7 @@ export function getStatusMeta(status: EquipmentStatus): {
 }
 
 export function formatShortDateES(isoDate: string): string {
+  if (typeof isoDate !== 'string' || !isoDate) return '';
   const [y, m, d] = isoDate.split('-').map(Number);
   if (!y || !m || !d) return isoDate;
   const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

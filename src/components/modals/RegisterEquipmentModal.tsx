@@ -36,16 +36,18 @@ export const RegisterEquipmentModal: React.FC<RegisterEquipmentModalProps> = ({
   const [category, setCategory] = useState<Specialty>('Gasfitería y Electrobombas');
   const [brandModel, setBrandModel] = useState('');
   const [location, setLocation] = useState('');
-  const [frequencyDays, setFrequencyDays] = useState(90);
+  const [frequencyDaysInput, setFrequencyDaysInput] = useState('90');
   const [segment, setSegment] = useState<'MYPE' | 'Hogar'>('MYPE');
   const [error, setError] = useState('');
+
+  const parsedFrequency = Number.parseInt(frequencyDaysInput, 10);
 
   const resetForm = () => {
     setName('');
     setCategory('Gasfitería y Electrobombas');
     setBrandModel('');
     setLocation('');
-    setFrequencyDays(90);
+    setFrequencyDaysInput('90');
     setSegment('MYPE');
     setError('');
   };
@@ -62,12 +64,18 @@ export const RegisterEquipmentModal: React.FC<RegisterEquipmentModalProps> = ({
       return;
     }
 
+    const freq = Number(frequencyDaysInput);
+    if (!frequencyDaysInput.trim() || !Number.isInteger(freq) || freq < 15 || freq > 365) {
+      setError('La frecuencia de mantenimiento debe ser un número entero entre 15 y 365 días.');
+      return;
+    }
+
     const created = addEquipment({
       name,
       category,
       brandModel,
       location,
-      frequencyDays: Math.max(15, Number(frequencyDays) || 90),
+      frequencyDays: freq,
       segment,
     });
 
@@ -84,7 +92,7 @@ export const RegisterEquipmentModal: React.FC<RegisterEquipmentModalProps> = ({
       description="Genera un código único EQ-XXX y activa su etiqueta QR de mantenimiento preventivo."
       maxWidth="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80">
           {(['MYPE', 'Hogar'] as const).map((seg) => (
             <button
@@ -179,7 +187,9 @@ export const RegisterEquipmentModal: React.FC<RegisterEquipmentModalProps> = ({
               Frecuencia de mantenimiento (días)
             </label>
             <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-              Cada {frequencyDays} días
+              {Number.isInteger(parsedFrequency) && parsedFrequency >= 15 && parsedFrequency <= 365
+                ? `Cada ${parsedFrequency} días`
+                : 'Rango: 15–365 días'}
             </span>
           </div>
           <div className="mb-2 flex flex-wrap gap-1.5">
@@ -187,9 +197,12 @@ export const RegisterEquipmentModal: React.FC<RegisterEquipmentModalProps> = ({
               <button
                 key={preset.value}
                 type="button"
-                onClick={() => setFrequencyDays(preset.value)}
+                onClick={() => {
+                  setFrequencyDaysInput(String(preset.value));
+                  if (error) setError('');
+                }}
                 className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                  frequencyDays === preset.value
+                  frequencyDaysInput === String(preset.value)
                     ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-500/15 dark:text-indigo-300'
                     : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800'
                 }`}
@@ -202,8 +215,12 @@ export const RegisterEquipmentModal: React.FC<RegisterEquipmentModalProps> = ({
             type="number"
             min={15}
             max={365}
-            value={frequencyDays}
-            onChange={(e) => setFrequencyDays(Number(e.target.value))}
+            step={1}
+            value={frequencyDaysInput}
+            onChange={(e) => {
+              setFrequencyDaysInput(e.target.value);
+              if (error) setError('');
+            }}
             className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
           />
         </div>

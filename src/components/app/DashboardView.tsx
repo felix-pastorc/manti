@@ -16,8 +16,9 @@ import {
 import {
   Bar,
   BarChart,
+  type BarShapeProps,
   CartesianGrid,
-  Cell,
+  Rectangle,
   ResponsiveContainer,
   Tooltip,
   type TooltipContentProps,
@@ -86,6 +87,21 @@ function HealthTooltip({ active, payload }: TooltipContentProps) {
   );
 };
 
+function HealthBarShape(props: BarShapeProps) {
+  const payload = props.payload as { fill?: string; color?: string } | undefined;
+  const barColor = payload?.fill ?? payload?.color ?? '#4F46E5';
+  return (
+    <Rectangle
+      x={props.x}
+      y={props.y}
+      width={props.width}
+      height={props.height}
+      radius={[6, 6, 0, 0]}
+      fill={barColor}
+    />
+  );
+}
+
 export const DashboardView: React.FC = () => {
   const { equipments, regulatoryCertificates, savingsChart, navigateToQr, navigateToApp } =
     useApp();
@@ -143,17 +159,21 @@ export const DashboardView: React.FC = () => {
 
   const healthChartData = useMemo(
     () =>
-      enriched.slice(0, 8).map(({ eq, status }) => ({
-        id: eq.id,
-        name: eq.name,
-        health: eq.healthScore,
-        color:
+      enriched.slice(0, 8).map(({ eq, status }) => {
+        const color =
           status === 'optimal'
             ? '#10B981'
             : status === 'upcoming'
             ? '#F59E0B'
-            : '#EF4444',
-      })),
+            : '#EF4444';
+        return {
+          id: eq.id,
+          name: eq.name,
+          health: eq.healthScore,
+          color,
+          fill: color,
+        };
+      }),
     [enriched]
   );
 
@@ -200,9 +220,9 @@ export const DashboardView: React.FC = () => {
             variant="outline"
             size="lg"
             onClick={() => setItseModalOpen(true)}
-            className="shrink-0"
+            className="h-auto min-h-11 py-2.5 text-center"
           >
-            <FileDown className="h-4 w-4 text-indigo-600 dark:text-indigo-400" strokeWidth={1.75} />
+            <FileDown className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" strokeWidth={1.75} />
             Exportar Reporte PDF (ITSE / SUNAFIL)
           </Button>
 
@@ -318,7 +338,7 @@ export const DashboardView: React.FC = () => {
             return (
               <div
                 key={cert.id}
-                className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/70"
+                className="flex min-w-0 items-start justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900/70"
               >
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
@@ -356,7 +376,12 @@ export const DashboardView: React.FC = () => {
           </div>
 
           <div className="mt-4 h-64 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer
+              width="100%"
+              height={256}
+              minWidth={0}
+              initialDimension={{ width: 280, height: 256 }}
+            >
               <BarChart data={savingsChart} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <CartesianGrid
                   strokeDasharray="3 3"
@@ -409,7 +434,12 @@ export const DashboardView: React.FC = () => {
           </div>
 
           <div className="mt-4 h-64 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer
+              width="100%"
+              height={256}
+              minWidth={0}
+              initialDimension={{ width: 280, height: 256 }}
+            >
               <BarChart data={healthChartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
                 <CartesianGrid
                   strokeDasharray="3 3"
@@ -430,11 +460,7 @@ export const DashboardView: React.FC = () => {
                   tickFormatter={(v) => `${v}%`}
                 />
                 <Tooltip content={HealthTooltip} cursor={{ fill: 'rgba(15, 23, 42, 0.04)' }} />
-                <Bar dataKey="health" radius={[6, 6, 0, 0]} barSize={24}>
-                  {healthChartData.map((entry) => (
-                    <Cell key={entry.id} fill={entry.color} />
-                  ))}
-                </Bar>
+                <Bar dataKey="health" barSize={24} shape={HealthBarShape} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -651,20 +677,31 @@ export const DashboardView: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setStickerEquipment(eq)}>
-                    <QrCode className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="px-2 sm:px-3"
+                    onClick={() => setStickerEquipment(eq)}
+                  >
+                    <QrCode className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                     Sticker
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => navigateToQr(eq.id)}>
-                    <ScanLine className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="px-2 sm:px-3"
+                    onClick={() => navigateToQr(eq.id)}
+                  >
+                    <ScanLine className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                     Ficha QR
                   </Button>
                   <Button
                     variant="secondary"
                     size="sm"
+                    className="px-2 sm:px-3"
                     onClick={() => navigateToApp('marketplace', eq.id)}
                   >
-                    <Wrench className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <Wrench className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                     Agendar
                   </Button>
                 </div>

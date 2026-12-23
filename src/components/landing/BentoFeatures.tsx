@@ -11,7 +11,7 @@ export const BentoFeatures: React.FC = () => {
   return (
     <section
       id="funcionalidades"
-      className="border-b border-slate-200/70 bg-white py-20 sm:py-24 dark:border-slate-800/70 dark:bg-slate-950"
+      className="scroll-mt-16 border-b border-slate-200/70 bg-white py-20 sm:py-24 dark:border-slate-800/70 dark:bg-slate-950"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <motion.div
@@ -40,7 +40,7 @@ export const BentoFeatures: React.FC = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-60px' }}
             transition={{ duration: 0.4 }}
-            className="lg:col-span-7"
+            className="min-w-0 lg:col-span-7"
           >
             <Card hoverable className="flex h-full flex-col justify-between bg-[#F8FAFC]/70 dark:bg-slate-900/80">
               <div>
@@ -87,13 +87,17 @@ export const BentoFeatures: React.FC = () => {
                   ].map((row) => (
                     <div
                       key={row.code}
-                      className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-slate-900"
+                      className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-slate-900"
                     >
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-mono font-medium text-slate-400">{row.code}</span>
-                        <span className="font-medium text-slate-700 dark:text-slate-200">{row.work}</span>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="shrink-0 font-mono font-medium text-slate-400">
+                          {row.code}
+                        </span>
+                        <span className="truncate font-medium text-slate-700 dark:text-slate-200">
+                          {row.work}
+                        </span>
                       </div>
-                      <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                      <span className="shrink-0 font-mono font-semibold text-slate-900 dark:text-white">
                         {row.cost}
                       </span>
                     </div>
@@ -109,7 +113,7 @@ export const BentoFeatures: React.FC = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-60px' }}
             transition={{ duration: 0.4, delay: 0.05 }}
-            className="lg:col-span-5"
+            className="min-w-0 lg:col-span-5"
           >
             <Card hoverable className="flex h-full flex-col justify-between bg-[#F8FAFC]/70 dark:bg-slate-900/80">
               <div>
@@ -156,7 +160,7 @@ export const BentoFeatures: React.FC = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-60px' }}
             transition={{ duration: 0.4, delay: 0.08 }}
-            className="lg:col-span-5"
+            className="min-w-0 lg:col-span-5"
           >
             <Card hoverable className="flex h-full flex-col justify-between bg-[#F8FAFC]/70 dark:bg-slate-900/80">
               <div>
@@ -217,7 +221,7 @@ export const BentoFeatures: React.FC = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-60px' }}
             transition={{ duration: 0.4, delay: 0.12 }}
-            className="lg:col-span-7"
+            className="min-w-0 lg:col-span-7"
           >
             <Card hoverable className="flex h-full flex-col justify-between bg-[#F8FAFC]/70 dark:bg-slate-900/80">
               <div>

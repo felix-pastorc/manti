@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -89,11 +89,12 @@ function analyzeSymptom(symptom: string, equipment: Equipment): TriageResult {
   if (
     s.includes('cámara') ||
     s.includes('camara') ||
-    s.includes('dvr') ||
+    /\bdvr\b/.test(s) ||
     s.includes('señal') ||
-    s.includes('red') ||
-    s.includes('poe') ||
-    s.includes('wifi')
+    /\bred(es)?\b/.test(s) ||
+    /\bpoe\b/.test(s) ||
+    s.includes('wifi') ||
+    s.includes('wi-fi')
   ) {
     return {
       symptom,
@@ -109,8 +110,9 @@ function analyzeSymptom(symptom: string, equipment: Equipment): TriageResult {
   }
 
   if (
-    s.includes('pc') ||
-    s.includes('pos') ||
+    /\bpc\b/.test(s) ||
+    /\bpos\b/.test(s) ||
+    s.includes('laptop') ||
     s.includes('lenta') ||
     s.includes('boleta') ||
     s.includes('impresora') ||
@@ -148,6 +150,15 @@ export const AiTriagePanel: React.FC<AiTriagePanelProps> = ({ equipment }) => {
   const [attachedPhotoName, setAttachedPhotoName] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState<TriageResult | null>(null);
+  const triageTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (triageTimerRef.current !== null) {
+        window.clearTimeout(triageTimerRef.current);
+      }
+    };
+  }, []);
 
   const runTriage = (customText?: string) => {
     const text = (customText ?? symptomInput).trim();
@@ -159,14 +170,19 @@ export const AiTriagePanel: React.FC<AiTriagePanelProps> = ({ equipment }) => {
       return;
     }
 
+    if (triageTimerRef.current !== null) {
+      window.clearTimeout(triageTimerRef.current);
+    }
+
     setSymptomInput(text);
     setAnalyzing(true);
     setResult(null);
 
-    window.setTimeout(() => {
+    triageTimerRef.current = window.setTimeout(() => {
       const computed = analyzeSymptom(text, equipment);
       setResult(computed);
       setAnalyzing(false);
+      triageTimerRef.current = null;
     }, 620);
   };
 
@@ -180,6 +196,7 @@ export const AiTriagePanel: React.FC<AiTriagePanelProps> = ({ equipment }) => {
         variant: 'info',
       });
     }
+    e.target.value = '';
   };
 
   const handleSimulatePhoto = () => {

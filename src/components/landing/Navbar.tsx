@@ -152,7 +152,7 @@ export const Navbar: React.FC = () => {
                     navigateToQr('EQ-042');
                   }}
                 >
-                  <QrCode className="h-4 w-4 text-indigo-600" strokeWidth={1.75} />
+                  <QrCode className="h-4 w-4 text-indigo-600 dark:text-indigo-400" strokeWidth={1.75} />
                   Ver Ficha QR
                 </Button>
                 <Button

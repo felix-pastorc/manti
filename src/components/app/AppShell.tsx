@@ -137,7 +137,9 @@ export const AppShell: React.FC<AppShellProps> = ({ activeTab, children }) => {
             {!collapsed && attentionCount > 0 && (
               <div className="rounded-xl border border-amber-500/20 bg-amber-50/70 px-3 py-2.5 text-xs dark:border-amber-500/25 dark:bg-amber-500/10">
                 <p className="font-semibold text-amber-800 dark:text-amber-300">
-                  {attentionCount} equipos con alerta activa
+                  {attentionCount === 1
+                    ? '1 equipo con alerta activa'
+                    : `${attentionCount} equipos con alerta activa`}
                 </p>
                 <p className="mt-0.5 text-[11px] text-amber-700/80 dark:text-amber-300/80">
                   {BRAND.defaultCity} · Seed local

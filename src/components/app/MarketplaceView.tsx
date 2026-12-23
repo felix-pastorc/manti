@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Building2,
@@ -45,37 +45,46 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 }) => {
   const { technicians, equipments, navigateToQr } = useApp();
 
-  const preselectedEquipment = useMemo(
-    () => equipments.find((e) => e.id === preselectedEquipmentId),
-    [equipments, preselectedEquipmentId]
-  );
+  const equipmentsRef = useRef(equipments);
+  equipmentsRef.current = equipments;
+
+  const initialPreselectedEquipment = equipments.find((e) => e.id === preselectedEquipmentId);
 
   const [activeEquipmentId, setActiveEquipmentId] = useState<string | undefined>(
     preselectedEquipmentId
   );
   const [selectedSpecialty, setSelectedSpecialty] = useState<'Todos' | Specialty>(
-    preselectedSpecialty ?? preselectedEquipment?.category ?? 'Todos'
+    preselectedSpecialty ?? initialPreselectedEquipment?.category ?? 'Todos'
   );
   const [selectedLevel, setSelectedLevel] = useState<LevelFilter>(
     preselectedLevel ??
-      (preselectedEquipment ? (preselectedEquipment.segment === 'MYPE' ? 2 : 1) : 'all')
+      (initialPreselectedEquipment ? (initialPreselectedEquipment.segment === 'MYPE' ? 2 : 1) : 'all')
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [bookingTechnician, setBookingTechnician] = useState<Technician | null>(null);
 
   useEffect(() => {
     setActiveEquipmentId(preselectedEquipmentId);
+    const matched = preselectedEquipmentId
+      ? equipmentsRef.current.find((e) => e.id === preselectedEquipmentId)
+      : undefined;
+
     if (preselectedSpecialty) {
       setSelectedSpecialty(preselectedSpecialty);
-    } else if (preselectedEquipment) {
-      setSelectedSpecialty(preselectedEquipment.category);
+    } else if (matched) {
+      setSelectedSpecialty(matched.category);
+    } else if (!preselectedEquipmentId) {
+      setSelectedSpecialty('Todos');
     }
+
     if (preselectedLevel) {
       setSelectedLevel(preselectedLevel);
-    } else if (preselectedEquipment) {
-      setSelectedLevel(preselectedEquipment.segment === 'MYPE' ? 2 : 1);
+    } else if (matched) {
+      setSelectedLevel(matched.segment === 'MYPE' ? 2 : 1);
+    } else if (!preselectedEquipmentId) {
+      setSelectedLevel('all');
     }
-  }, [preselectedEquipmentId, preselectedSpecialty, preselectedLevel, preselectedEquipment]);
+  }, [preselectedEquipmentId, preselectedSpecialty, preselectedLevel]);
 
   const filteredTechnicians = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -93,8 +102,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       return (
         tech.name.toLowerCase().includes(q) ||
         tech.specialty.toLowerCase().includes(q) ||
+        (tech.secondarySpecialty?.toLowerCase().includes(q) ?? false) ||
         tech.district.toLowerCase().includes(q) ||
         tech.verificationBadge.toLowerCase().includes(q) ||
+        (tech.sctrPolicy?.toLowerCase().includes(q) ?? false) ||
         tech.bio.toLowerCase().includes(q)
       );
     });
@@ -280,14 +291,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             <Card hoverable className="flex h-full flex-col justify-between">
               <div>
                 {/* Top row: Avatar + Level Tag */}
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
                     <div
                       className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${tech.avatarBg} text-sm font-bold text-white shadow-xs`}
                     >
                       {tech.initials}
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
                         {tech.name}
                       </h3>
@@ -298,7 +309,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     </div>
                   </div>
                   <span
-                    className={`rounded-lg px-2 py-0.5 font-mono text-[10px] font-bold ${
+                    className={`shrink-0 rounded-lg px-2 py-0.5 font-mono text-[10px] font-bold whitespace-nowrap ${
                       tech.level === 2
                         ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'
                         : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'

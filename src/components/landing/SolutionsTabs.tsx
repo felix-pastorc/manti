@@ -73,7 +73,7 @@ export const SolutionsTabs: React.FC = () => {
   return (
     <section
       id="soluciones"
-      className="border-b border-slate-200/70 bg-white py-20 sm:py-24 dark:border-slate-800/70 dark:bg-slate-950"
+      className="scroll-mt-16 border-b border-slate-200/70 bg-white py-20 sm:py-24 dark:border-slate-800/70 dark:bg-slate-950"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center text-center">
@@ -128,8 +128,10 @@ export const SolutionsTabs: React.FC = () => {
             className="mt-12 grid items-center gap-8 rounded-3xl border border-slate-200/80 bg-[#F8FAFC] p-6 sm:p-10 lg:grid-cols-12 dark:border-slate-800 dark:bg-slate-900/60"
           >
             {/* Copy + Checklist */}
-            <div className="lg:col-span-7">
-              <Badge tone="indigo">{data.badge}</Badge>
+            <div className="min-w-0 lg:col-span-7">
+              <Badge tone="indigo" className="max-w-full whitespace-normal text-left">
+                {data.badge}
+              </Badge>
               <h3 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
                 {data.title}
               </h3>
@@ -157,7 +159,13 @@ export const SolutionsTabs: React.FC = () => {
                   variant="primary"
                   size="lg"
                   className="group"
-                  onClick={() => navigateToApp(data.targetTab)}
+                  onClick={() =>
+                    navigateToApp(
+                      data.targetTab,
+                      undefined,
+                      segment === 'hogares' ? { level: 1 } : undefined
+                    )
+                  }
                 >
                   {data.ctaLabel}
                   <ArrowRight
@@ -177,7 +185,7 @@ export const SolutionsTabs: React.FC = () => {
             </div>
 
             {/* Schematic Mockup Card */}
-            <div className="lg:col-span-5">
+            <div className="min-w-0 lg:col-span-5">
               <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-slate-800">
                   <div>
@@ -195,13 +203,13 @@ export const SolutionsTabs: React.FC = () => {
                   {data.items.map((item) => (
                     <div
                       key={item.code}
-                      className="flex items-center justify-between rounded-xl border border-slate-200/70 bg-slate-50/70 px-3.5 py-3 dark:border-slate-800 dark:bg-slate-900"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-slate-50/70 px-3.5 py-3 dark:border-slate-800 dark:bg-slate-900"
                     >
-                      <div>
-                        <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
                           {item.name}
                         </p>
-                        <p className="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="mt-0.5 truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
                           {item.code} · {item.detail}
                         </p>
                       </div>

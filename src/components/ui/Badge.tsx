@@ -7,6 +7,7 @@ export type BadgeTone = 'optimal' | 'upcoming' | 'critical' | 'indigo' | 'neutra
 interface BadgeProps {
   tone?: BadgeTone;
   dot?: boolean;
+  forceLight?: boolean;
   className?: string;
   children: React.ReactNode;
 }
@@ -26,6 +27,15 @@ const TONE_CLASSES: Record<BadgeTone, string> = {
     'border-slate-200 bg-slate-100/80 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300',
 };
 
+const LIGHT_ONLY_TONE_CLASSES: Record<BadgeTone, string> = {
+  optimal: 'border-emerald-500/25 bg-emerald-50 text-emerald-700',
+  upcoming: 'border-amber-500/30 bg-amber-50 text-amber-700',
+  critical: 'border-red-500/30 bg-red-50 text-red-700',
+  indigo: 'border-indigo-500/25 bg-indigo-50 text-indigo-700',
+  verified: 'border-emerald-500/30 bg-emerald-50 text-emerald-700',
+  neutral: 'border-slate-200 bg-slate-100 text-slate-700',
+};
+
 const DOT_CLASSES: Record<BadgeTone, string> = {
   optimal: 'bg-emerald-500',
   upcoming: 'bg-amber-500',
@@ -42,6 +52,7 @@ export function statusToBadgeTone(status: EquipmentStatus): BadgeTone {
 export const Badge: React.FC<BadgeProps> = ({
   tone = 'neutral',
   dot = false,
+  forceLight = false,
   className,
   children,
 }) => {
@@ -49,7 +60,7 @@ export const Badge: React.FC<BadgeProps> = ({
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
-        TONE_CLASSES[tone],
+        forceLight ? LIGHT_ONLY_TONE_CLASSES[tone] : TONE_CLASSES[tone],
         className
       )}
     >

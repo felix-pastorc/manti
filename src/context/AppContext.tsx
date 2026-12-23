@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   createSeedEquipments,
   createSeedRegulatoryCertificates,
@@ -93,12 +101,73 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+const VALID_SPECIALTIES: Specialty[] = [
+  'Electricidad',
+  'Gasfitería y Electrobombas',
+  'Redes y Cámaras CCTV',
+  'Soporte PC',
+];
+
+function isValidMaintenanceRecord(item: unknown): item is MaintenanceRecord {
+  if (!item || typeof item !== 'object') return false;
+  const r = item as Record<string, unknown>;
+  return (
+    typeof r.id === 'string' &&
+    r.id.trim().length > 0 &&
+    typeof r.orderCode === 'string' &&
+    typeof r.date === 'string' &&
+    typeof r.type === 'string' &&
+    typeof r.technicianName === 'string' &&
+    typeof r.technicianVerified === 'boolean' &&
+    typeof r.summary === 'string' &&
+    typeof r.costPEN === 'number' &&
+    Number.isFinite(r.costPEN) &&
+    (r.status === 'Completado' || r.status === 'Programado')
+  );
+}
+
+function isValidEquipment(item: unknown): item is Equipment {
+  if (!item || typeof item !== 'object') return false;
+  const eq = item as Record<string, unknown>;
+  return (
+    typeof eq.id === 'string' &&
+    eq.id.trim().length > 0 &&
+    typeof eq.name === 'string' &&
+    eq.name.trim().length > 0 &&
+    typeof eq.category === 'string' &&
+    VALID_SPECIALTIES.includes(eq.category as Specialty) &&
+    typeof eq.brandModel === 'string' &&
+    typeof eq.serialNumber === 'string' &&
+    typeof eq.location === 'string' &&
+    (eq.segment === 'MYPE' || eq.segment === 'Hogar') &&
+    typeof eq.frequencyDays === 'number' &&
+    Number.isFinite(eq.frequencyDays) &&
+    eq.frequencyDays > 0 &&
+    typeof eq.lastMaintenanceDate === 'string' &&
+    typeof eq.nextMaintenanceDate === 'string' &&
+    typeof eq.healthScore === 'number' &&
+    Number.isFinite(eq.healthScore) &&
+    typeof eq.powerSpec === 'string' &&
+    Array.isArray(eq.history)
+  );
+}
+
 function parseRouteFromLocation(): RouteState {
   if (typeof window === 'undefined') return { view: 'landing' };
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
 
+  if (path === '/qr') {
+    return { view: 'qr', equipmentId: 'EQ-042' };
+  }
   if (path.startsWith('/qr/')) {
-    const id = decodeURIComponent(path.slice(4)).trim();
+    const rawSegment = path.slice(4);
+    let decoded = rawSegment;
+    try {
+      decoded = decodeURIComponent(rawSegment);
+    } catch {
+      decoded = rawSegment;
+    }
+    const id = decoded.trim();
     return { view: 'qr', equipmentId: id || 'EQ-042' };
   }
   if (path === '/app/marketplace') {
@@ -116,8 +185,14 @@ function loadInitialEquipments(): Equipment[] {
     const raw = window.localStorage.getItem(STORAGE_EQUIPMENTS_KEY);
     if (!raw) return createSeedEquipments();
     const parsed = JSON.parse(raw) as unknown;
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed as Equipment[];
+    if (Array.isArray(parsed)) {
+      const valid = parsed.filter(isValidEquipment).map((eq) => ({
+        ...eq,
+        history: eq.history.filter(isValidMaintenanceRecord),
+      }));
+      if (valid.length > 0) {
+        return valid;
+      }
     }
   } catch {
     // Fallback to seed on corrupted storage
@@ -144,11 +219,27 @@ function generateNextEquipmentId(equipments: Equipment[]): string {
       const match = eq.id.match(/EQ-(\d+)/i);
       return match ? Number.parseInt(match[1], 10) : 0;
     })
-    .filter((num) => !Number.isNaN(num));
+    .filter((num) => !Number.isNaN(num) && num > 0);
 
   const maxNum = numericIds.length > 0 ? Math.max(...numericIds) : 112;
   const next = maxNum + 1;
   return `EQ-${String(next).padStart(3, '0')}`;
+}
+
+function generateUniqueOrderCode(equipments: Equipment[]): string {
+  const existing = new Set<string>();
+  for (const eq of equipments) {
+    for (const rec of eq.history) {
+      existing.add(rec.orderCode);
+    }
+  }
+  let code = `ORD-${Math.floor(3100 + Math.random() * 6800)}`;
+  let attempts = 0;
+  while (existing.has(code) && attempts < 20) {
+    code = `ORD-${Math.floor(3100 + Math.random() * 6800)}`;
+    attempts += 1;
+  }
+  return code;
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -160,6 +251,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [infoModal, setInfoModal] = useState<InfoModalPayload | null>(null);
+  const pendingScrollSectionRef = useRef<string | null>(null);
+  const isFirstRouteEffectRef = useRef(true);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -184,12 +277,70 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [equipments]);
 
   useEffect(() => {
+    const previousScrollRestoration =
+      'scrollRestoration' in window.history ? window.history.scrollRestoration : undefined;
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
     const onPopState = () => {
+      pendingScrollSectionRef.current = null;
+      setInfoModal(null);
       setRoute(parseRouteFromLocation());
     };
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (previousScrollRestoration && 'scrollRestoration' in window.history) {
+        window.history.scrollRestoration = previousScrollRestoration;
+      }
+    };
   }, []);
+
+  useEffect(() => {
+    if (isFirstRouteEffectRef.current) {
+      isFirstRouteEffectRef.current = false;
+      return;
+    }
+
+    const sectionId = pendingScrollSectionRef.current;
+    if (route.view === 'landing' && sectionId) {
+      let cancelled = false;
+      let timerId: number | undefined;
+      let attempts = 0;
+
+      const tryScrollToSection = () => {
+        if (cancelled) return;
+        const el = document.getElementById(sectionId);
+        if (el) {
+          pendingScrollSectionRef.current = null;
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        attempts += 1;
+        if (attempts < 10) {
+          timerId = window.setTimeout(tryScrollToSection, 60);
+        } else {
+          pendingScrollSectionRef.current = null;
+        }
+      };
+
+      timerId = window.setTimeout(tryScrollToSection, 40);
+      return () => {
+        cancelled = true;
+        if (timerId !== undefined) {
+          window.clearTimeout(timerId);
+        }
+      };
+    }
+
+    pendingScrollSectionRef.current = null;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    const resetTimer = window.setTimeout(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }, 220);
+
+    return () => window.clearTimeout(resetTimer);
+  }, [route]);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((item) => item.id !== id));
@@ -219,24 +370,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const navigateToLanding = useCallback(
     (scrollSectionId?: string) => {
+      setInfoModal(null);
+      pendingScrollSectionRef.current = scrollSectionId ?? null;
+      const isAlreadyLanding = route.view === 'landing';
       pushPath('/');
-      setRoute({ view: 'landing' });
-      if (scrollSectionId) {
-        window.setTimeout(() => {
-          const el = document.getElementById(scrollSectionId);
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        }, 80);
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (isAlreadyLanding && scrollSectionId) {
+        const el = document.getElementById(scrollSectionId);
+        if (el) {
+          pendingScrollSectionRef.current = null;
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else if (isAlreadyLanding && !scrollSectionId) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
       }
+      setRoute({ view: 'landing' });
     },
-    [pushPath]
+    [pushPath, route.view]
   );
 
   const navigateToApp = useCallback(
     (tab: AppTab = 'dashboard', preselectedEquipmentId?: string, options?: NavigateAppOptions) => {
+      setInfoModal(null);
+      pendingScrollSectionRef.current = null;
       const path = tab === 'marketplace' ? '/app/marketplace' : '/app';
       pushPath(path);
       setRoute({
@@ -246,27 +401,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         preselectedSpecialty: options?.specialty,
         preselectedLevel: options?.level,
       });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [pushPath]
   );
 
   const navigateToQr = useCallback(
     (equipmentId: string) => {
-      const exists = equipments.some((eq) => eq.id.toLowerCase() === equipmentId.toLowerCase());
-      const resolvedId = exists
-        ? equipments.find((eq) => eq.id.toLowerCase() === equipmentId.toLowerCase())!.id
-        : 'EQ-042';
-      if (!exists) {
+      setInfoModal(null);
+      pendingScrollSectionRef.current = null;
+      const matched = equipments.find((eq) => eq.id.toLowerCase() === equipmentId.toLowerCase());
+      const fallbackId =
+        equipments.find((eq) => eq.id === 'EQ-042')?.id ?? equipments[0]?.id ?? 'EQ-042';
+      const resolvedId = matched ? matched.id : fallbackId;
+      if (!matched) {
         showToast({
           title: `Código ${equipmentId} no encontrado`,
-          description: 'Mostrando la ficha demo EQ-042.',
+          description: `Mostrando la ficha demo ${resolvedId}.`,
           variant: 'info',
         });
       }
       pushPath(`/qr/${encodeURIComponent(resolvedId)}`);
       setRoute({ view: 'qr', equipmentId: resolvedId });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     [equipments, pushPath, showToast]
   );
@@ -295,8 +450,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         notes: 'Equipo registrado con código QR activo y plan preventivo automático.',
         history: [
           {
-            id: `hist-${Date.now()}`,
-            orderCode: `ORD-${Math.floor(2600 + Math.random() * 400)}`,
+            id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            orderCode: generateUniqueOrderCode(equipments),
             date: todayISO,
             type: 'Diagnóstico',
             technicianName: 'Registro Inicial MANTi',
@@ -322,7 +477,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const bookTechnicianVisit = useCallback(
     (input: BookVisitInput): { orderCode: string; equipmentId: string } => {
-      const orderCode = `ORD-${Math.floor(3100 + Math.random() * 6800)}`;
+      const orderCode = generateUniqueOrderCode(equipments);
       const today = new Date();
       const recordType: MaintenanceType =
         input.serviceType === 'Preventivo' ? 'Programado' : 'Correctivo';
@@ -333,7 +488,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const createdId = generateNextEquipmentId(equipments);
         targetId = createdId;
         const newRecord: MaintenanceRecord = {
-          id: `hist-${Date.now()}`,
+          id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           orderCode,
           date: input.date,
           type: recordType,
@@ -379,7 +534,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         prev.map((eq) => {
           if (eq.id !== targetId) return eq;
           const newRecord: MaintenanceRecord = {
-            id: `hist-${Date.now()}`,
+            id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             orderCode,
             date: input.date,
             type: recordType,

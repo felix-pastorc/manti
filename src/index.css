@@ -47,43 +47,94 @@
   background: rgba(100, 116, 139, 0.55);
 }
 
+.print-portal-only {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
 @media print {
-  body * {
-    visibility: hidden;
-  }
-
-  body[data-print-mode="sticker"] #qr-printable-sticker,
-  body[data-print-mode="sticker"] #qr-printable-sticker * {
-    visibility: visible;
-  }
-
-  body[data-print-mode="sticker"] #qr-printable-sticker {
-    position: fixed;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    box-shadow: none !important;
-  }
-
-  body[data-print-mode="itse-report"] #itse-printable-report,
-  body[data-print-mode="itse-report"] #itse-printable-report * {
-    visibility: visible;
-  }
-
-  body[data-print-mode="itse-report"] #itse-printable-report {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
+  html,
+  body {
     background: #ffffff !important;
     color: #0f172a !important;
-    border: none !important;
-    box-shadow: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
     padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-scheme: light !important;
   }
 
-  body:not([data-print-mode]) #qr-printable-sticker,
-  body:not([data-print-mode]) #qr-printable-sticker * {
-    visibility: visible;
+  /* Aislamiento exclusivo del Reporte ITSE / SUNAFIL */
+  body[data-print-mode="itse-report"] > #root {
+    display: none !important;
+  }
+
+  body[data-print-mode="itse-report"] > #itse-print-portal {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  /* Aislamiento exclusivo del Sticker QR */
+  body[data-print-mode="sticker"] > #root {
+    display: none !important;
+  }
+
+  body[data-print-mode="sticker"] > #qr-print-portal {
+    display: flex !important;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100% !important;
+    padding-top: 12mm;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  #itse-print-portal *,
+  #qr-print-portal * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
+  }
+
+  .itse-print-heading {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .itse-print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  #itse-print-portal table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  #itse-print-portal thead {
+    display: table-header-group;
+  }
+
+  #itse-print-portal tbody tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  #itse-print-portal tfoot {
+    display: table-footer-group;
   }
 }

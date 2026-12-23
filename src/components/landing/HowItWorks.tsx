@@ -30,7 +30,7 @@ export const HowItWorks: React.FC = () => {
   return (
     <section
       id="como-funciona"
-      className="border-b border-slate-200/70 bg-[#F8FAFC] py-20 sm:py-24 dark:border-slate-800/70 dark:bg-[#090D16]"
+      className="scroll-mt-16 border-b border-slate-200/70 bg-[#F8FAFC] py-20 sm:py-24 dark:border-slate-800/70 dark:bg-[#090D16]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <motion.div

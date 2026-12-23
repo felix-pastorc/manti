@@ -44,22 +44,29 @@ export const App: React.FC = () => {
 
         {route.view === 'app' && (
           <motion.div
-            key={`view-app-${route.tab}`}
+            key="view-app"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
             <AppShell activeTab={route.tab}>
-              {route.tab === 'dashboard' ? (
-                <DashboardView />
-              ) : (
-                <MarketplaceView
-                  preselectedEquipmentId={route.preselectedEquipmentId}
-                  preselectedSpecialty={route.preselectedSpecialty}
-                  preselectedLevel={route.preselectedLevel}
-                />
-              )}
+              <motion.div
+                key={route.tab}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.16 }}
+              >
+                {route.tab === 'dashboard' ? (
+                  <DashboardView />
+                ) : (
+                  <MarketplaceView
+                    preselectedEquipmentId={route.preselectedEquipmentId}
+                    preselectedSpecialty={route.preselectedSpecialty}
+                    preselectedLevel={route.preselectedLevel}
+                  />
+                )}
+              </motion.div>
             </AppShell>
           </motion.div>
         )}

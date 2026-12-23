@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
@@ -18,6 +18,9 @@ const WIDTH_MAP = {
   lg: 'max-w-2xl',
 };
 
+let activeScrollLocks = 0;
+let savedBodyOverflow = '';
+
 export const Modal: React.FC<ModalProps> = ({
   open,
   onClose,
@@ -26,16 +29,24 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidth = 'md',
   children,
 }) => {
+  const titleId = useId();
+
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (activeScrollLocks === 0) {
+      savedBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    activeScrollLocks += 1;
     window.addEventListener('keydown', handleKey);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      activeScrollLocks = Math.max(0, activeScrollLocks - 1);
+      if (activeScrollLocks === 0) {
+        document.body.style.overflow = savedBodyOverflow;
+      }
       window.removeEventListener('keydown', handleKey);
     };
   }, [open, onClose]);
@@ -47,7 +58,7 @@ export const Modal: React.FC<ModalProps> = ({
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="manti-modal-title"
+          aria-labelledby={titleId}
         >
           <motion.div
             initial={{ opacity: 0 }}
@@ -71,7 +82,7 @@ export const Modal: React.FC<ModalProps> = ({
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6 dark:border-slate-800">
               <div>
                 <h3
-                  id="manti-modal-title"
+                  id={titleId}
                   className="text-base font-bold tracking-tight text-slate-900 sm:text-lg dark:text-white"
                 >
                   {title}

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Calendar, CheckCircle2, Clock, QrCode, ShieldCheck, Wrench } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { addDaysISO, formatPEN, formatShortDateES } from '../../lib/dates';
+import { addDaysISO, formatPEN, formatShortDateES, toISODate } from '../../lib/dates';
 import type { Specialty, Technician } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -61,6 +61,9 @@ export const BookTechnicianModal: React.FC<BookTechnicianModalProps> = ({
     }
     setConfirmation(null);
     setError('');
+    setServiceType('Preventivo');
+    setHomeEquipmentName('');
+    setHomeLocation('Cajamarca Centro · Domicilio');
     setDate(addDaysISO(new Date(), 1));
     setTimeSlot(TIME_SLOTS[0]);
     setHomeCategory(technician.specialty);
@@ -80,6 +83,8 @@ export const BookTechnicianModal: React.FC<BookTechnicianModalProps> = ({
 
   if (!technician) return null;
 
+  const todayISO = toISODate(new Date());
+
   const handleConfirm = (e: React.FormEvent) => {
     e.preventDefault();
     if (isHomeUnregistered && !homeEquipmentName.trim()) {
@@ -88,6 +93,14 @@ export const BookTechnicianModal: React.FC<BookTechnicianModalProps> = ({
     }
     if (!isHomeUnregistered && !selectedEquipmentId) {
       setError('Selecciona un equipo registrado.');
+      return;
+    }
+    if (!date) {
+      setError('Selecciona una fecha válida para la visita.');
+      return;
+    }
+    if (date < todayISO) {
+      setError('La fecha de visita no puede ser anterior a hoy.');
       return;
     }
     if (!description.trim()) {
@@ -102,7 +115,7 @@ export const BookTechnicianModal: React.FC<BookTechnicianModalProps> = ({
         ? {
             name: homeEquipmentName,
             category: homeCategory,
-            location: homeLocation || 'Cajamarca · Hogar',
+            location: homeLocation.trim() || 'Cajamarca · Hogar',
           }
         : undefined,
       serviceType,
@@ -200,7 +213,7 @@ export const BookTechnicianModal: React.FC<BookTechnicianModalProps> = ({
           </div>
         </motion.div>
       ) : (
-        <form onSubmit={handleConfirm} className="space-y-4">
+        <form onSubmit={handleConfirm} noValidate className="space-y-4">
           {/* Technician mini header */}
           <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 dark:border-slate-800 dark:bg-slate-800/50">
             <div className="flex items-center gap-3">
@@ -345,8 +358,12 @@ export const BookTechnicianModal: React.FC<BookTechnicianModalProps> = ({
               </label>
               <input
                 type="date"
+                min={todayISO}
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  if (error) setError('');
+                }}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 font-mono text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>

@@ -48,10 +48,121 @@ export const QrScanView: React.FC<QrScanViewProps> = ({ equipmentId }) => {
   } = useApp();
   const [itseModalOpen, setItseModalOpen] = useState(false);
 
-  const equipment =
-    equipments.find((eq) => eq.id.toLowerCase() === equipmentId.toLowerCase()) ?? equipments[0];
+  const matchedEquipment = equipments.find(
+    (eq) => eq.id.toLowerCase() === equipmentId.toLowerCase()
+  );
 
-  if (!equipment) return null;
+  if (!matchedEquipment) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] pb-16 text-slate-900 dark:bg-[#090D16] dark:text-slate-100">
+        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/85">
+          <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-2 px-4">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigateToApp('dashboard')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateToLanding()}
+                className="hidden text-xs font-medium text-slate-500 hover:text-slate-900 sm:inline-block dark:text-slate-400 dark:hover:text-white cursor-pointer"
+              >
+                Inicio
+              </button>
+            </div>
+
+            <BrandLogo compact />
+
+            <div className="flex items-center gap-1.5">
+              <select
+                aria-label="Cambiar equipo escaneado"
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) navigateToQr(e.target.value);
+                }}
+                className="rounded-lg border border-slate-200/90 bg-white px-2 py-1 font-mono text-xs font-semibold text-slate-700 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <option value="" disabled>
+                  No encontrado
+                </option>
+                {equipments.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.id}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Cambiar tema"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/80 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+              >
+                {theme === 'light' ? (
+                  <Moon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                ) : (
+                  <Sun className="h-3.5 w-3.5" strokeWidth={1.75} />
+                )}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <motion.main
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="mx-auto max-w-lg px-4 pt-12 sm:pt-16"
+        >
+          <div className="rounded-3xl border border-slate-200/90 bg-white p-6 text-center shadow-[0_8px_30px_rgba(15,23,42,0.06)] sm:p-8 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/40">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
+              <QrCode className="h-7 w-7" strokeWidth={1.75} />
+            </div>
+            <p className="mt-4 font-mono text-xs font-semibold tracking-wider text-amber-600 uppercase dark:text-amber-400">
+              Código QR no encontrado
+            </p>
+            <h1 className="mt-1.5 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
+              No encontramos el equipo{' '}
+              <span className="break-all font-mono text-indigo-600 dark:text-indigo-400">
+                {equipmentId}
+              </span>
+            </h1>
+            <p className="mt-2.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              El código escaneado no figura en el inventario actual de este navegador. Verifica la
+              etiqueta física o explora la ficha de demostración.
+            </p>
+
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+              <Button
+                variant="indigo"
+                fullWidth
+                size="lg"
+                onClick={() => navigateToQr(equipments.find((e) => e.id === 'EQ-042')?.id ?? equipments[0]?.id ?? 'EQ-042')}
+              >
+                <QrCode className="h-4 w-4" strokeWidth={1.75} />
+                Ver ficha demo (EQ-042)
+              </Button>
+              <Button
+                variant="outline"
+                fullWidth
+                size="lg"
+                onClick={() => navigateToApp('dashboard')}
+              >
+                <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+                Ir al Dashboard MYPE
+              </Button>
+            </div>
+          </div>
+        </motion.main>
+      </div>
+    );
+  }
+
+  const equipment = matchedEquipment;
 
   const status = deriveEquipmentStatus(equipment);
   const statusMeta = getStatusMeta(status);
@@ -154,8 +265,8 @@ export const QrScanView: React.FC<QrScanViewProps> = ({ equipmentId }) => {
         <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/40">
           {/* Semaphore Header */}
           <div className={`border-b px-5 py-4 sm:px-6 ${statusBannerStyles}`}>
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={statusToBadgeTone(status)} dot>
                   {statusMeta.label}
                 </Badge>
@@ -290,31 +401,31 @@ export const QrScanView: React.FC<QrScanViewProps> = ({ equipmentId }) => {
                 Ficha Técnica del Activo
               </h2>
               <div className="mt-2.5 grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 text-xs sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-950/50">
-                <div>
+                <div className="min-w-0 break-words">
                   <p className="text-slate-400">Marca / Modelo</p>
                   <p className="mt-0.5 font-semibold text-slate-900 dark:text-white">
                     {equipment.brandModel}
                   </p>
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <p className="text-slate-400">Categoría</p>
                   <p className="mt-0.5 font-semibold text-slate-900 dark:text-white">
                     {equipment.category}
                   </p>
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <p className="text-slate-400">N° de Serie</p>
                   <p className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-white">
                     {equipment.serialNumber}
                   </p>
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <p className="text-slate-400">Frecuencia</p>
                   <p className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-white">
                     Cada {equipment.frequencyDays} días
                   </p>
                 </div>
-                <div className="col-span-2">
+                <div className="col-span-2 min-w-0 break-words">
                   <p className="text-slate-400">Especificación eléctrica / térmica</p>
                   <p className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-white">
                     {equipment.powerSpec}
